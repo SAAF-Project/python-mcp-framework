@@ -94,7 +94,7 @@ Press Ctrl+C to stop a manually started server.
 
 The [manifest](agent.yaml) describes this empty infrastructure starter with
 `confirmed: false`; a named maintainer has not yet accepted ownership. Candidate
-[audit criteria](AUDIT-CRITERIA.md) map to actual tests. The [security policy](SECURITY.md)
+[audit criteria](AUDIT-CRITERIA.md) map to actual tests. The [Security notes](#security-notes)
 and [verification record](docs/verification.md) distinguish local protocol checks
 from desktop installation, bundle builds and future integrations.
 
@@ -121,3 +121,24 @@ secrets and no concurrent changes.
 - [MCP Bundles specification](https://github.com/modelcontextprotocol/mcpb)
 
 MIT licensed. See [LICENSE](LICENSE).
+
+## Security notes
+
+Follow the [SAAF organization security policy](https://github.com/SAAF-Project/.github/blob/main/SECURITY.md) for private vulnerability reporting and response commitments. Keep credentials, customer records and private exploit details out of public issues and fixtures. Repository-specific technical boundaries follow below; accepted maintenance ownership remains a separate decision.
+
+The current starter exposes zero tools over local stdio. It has no model client,
+network listener, authentication service or external data connector. Local code
+and its dependencies run with the launching user's permissions; this is not a
+sandbox. A client connection is not authorization to an external service.
+
+Read [access and safety](docs/security.md) before adding an integration. The
+manifest is a declaration, not an enforcement engine. Source, reference and
+packaging files must be trusted and unchanged during checks/builds. The source
+allowlist rejects symlinks and omits non-Python data, but cannot identify secrets
+hardcoded in Python or defend against a concurrent filesystem attacker. Review
+all source and bundle contents before sharing. Existing output archives are not
+removed by a failed build; check its exit status before using an archive.
+
+Preparation and package installation use GitHub/PyPI. Runtime protocol tests use
+local subprocesses and synthetic values; they do not verify any API credentials,
+provider processing region, desktop client installation or future write tool.
