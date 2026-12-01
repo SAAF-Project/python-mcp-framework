@@ -1,5 +1,7 @@
 """Build a platform-specific MCPB with an explicit source allowlist and locked wheels."""
 
+import argparse
+import asyncio
 import json
 import platform
 import shutil
@@ -7,7 +9,7 @@ import subprocess
 import sys
 import tempfile
 import zipfile
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -81,9 +83,43 @@ def build_bundle(root: Path = ROOT) -> Path:
         return output
 
 
+def verify_bundle(output: Path, root: Path = ROOT) -> None:
+    """Check the built archive and start its vendored server in isolation."""
+    from smoke_test import check
+
+    expected_source = {path.relative_to(root).as_posix() for path in source_files(root)}
+    metadata = {"manifest.json", "BUILD-INFO.json", "server.py", "LICENSE"}
+    with tempfile.TemporaryDirectory(prefix="mcp-bundle-check-") as temporary:
+        extracted = Path(temporary)
+        with zipfile.ZipFile(output) as archive:
+            names = archive.namelist()
+            if len(names) != len(set(names)) or any(
+                PurePosixPath(name).is_absolute() or ".." in PurePosixPath(name).parts
+                or "\\" in name or ":" in name for name in names
+            ):
+                raise RuntimeError("Archive contains duplicate or unsafe paths.")
+            source_and_metadata = {name for name in names if not name.startswith("lib/")}
+            if source_and_metadata != metadata | expected_source:
+                raise RuntimeError("Archive entries differ from the expected source and metadata.")
+            if "lib/mcp/__init__.py" not in names:
+                raise RuntimeError("Archive does not contain its MCP runtime.")
+            manifest = json.loads(archive.read("manifest.json"))
+            if manifest["server"]["entry_point"] != "server.py":
+                raise RuntimeError("Archive manifest points to an unexpected entrypoint.")
+            archive.extractall(extracted)
+        args = ["-I", "-S", str(extracted / "server.py")]
+        asyncio.run(check(sys.executable, args, expect_empty=True))
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--verify", action="store_true", help="Test the archive via stdio")
+    args = parser.parse_args()
     try:
-        print(build_bundle())
+        output = build_bundle()
+        if args.verify:
+            verify_bundle(output)
+        print(output)
     except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
         raise SystemExit(f"Bundle build failed: {error}") from error
 

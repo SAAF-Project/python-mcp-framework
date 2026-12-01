@@ -1,5 +1,17 @@
 # Verification record
 
+## Proposed package check — 2026-12-01
+
+In preparation for the SAAF symposium on 8 December 2026, AI assistance added a
+package smoke check. After installing the committed lock, run
+`uv run --offline --locked python scripts/build_bundle.py --verify` with
+`UV_OFFLINE=1`. The platform-specific archive is built from cached, hash-checked
+wheels. Verification checks the archive entries and starts the extracted server
+with `-I -S` to verify initialization and an empty tool list without packages
+from the project environment. CI proposes the same check in its existing Linux
+and Windows matrix. Record the exact job results before claiming those builds.
+Graphical client installation remains a separate check.
+
 ## SAAF maintenance check — 2026-11-23
 
 macOS arm64, CPython 3.12.13, uv 0.11.28; the existing `uv.lock` and
