@@ -9,7 +9,9 @@ environment stays locked. The separate platform bundle build can fetch its
 hash-checked wheels. Set `UV_OFFLINE=1` only if a bundle build has already warmed
 its cache. Verification checks the archive entries and starts the extracted server
 with `-I -S` to verify initialization and an empty tool list without packages
-from the project environment. CI proposes the same check in its existing Linux
+from the project environment. On Windows the launcher adds only the bundled
+pywin32 module and DLL directories, which a portable target does not load
+automatically. CI proposes the same check in its existing Linux
 and Windows matrix. Record the exact job results before claiming those builds.
 Graphical client installation remains a separate check.
 
