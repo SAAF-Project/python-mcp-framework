@@ -42,6 +42,9 @@ jobs:
         run: uv run --offline --locked ruff check .
       - name: Real local stdio round trip
         run: uv run --offline --locked python scripts/smoke_test.py --expect-empty
+      - name: Verify the packaged stdio server
+        # The separate build resolver may need to fetch hash-locked wheels.
+        run: uv run --offline --locked python scripts/build_bundle.py --verify
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
