@@ -104,8 +104,9 @@ The [manifest](agent.yaml) describes this empty infrastructure starter with
 and [verification record](docs/verification.md) distinguish local protocol checks
 from desktop installation, bundle builds and future integrations.
 
-PR CI installs the committed `uv.lock`, then runs tests, lint and the real local
-stdio smoke test on Python 3.11/3.12 Linux and 3.12 Windows. Dependency installation
+PR and main CI install the committed `uv.lock`, run tests and lint, and verify
+stdio initialization from source and from the extracted platform bundle on
+Python 3.11/3.12 on Linux and Python 3.12 on Windows. Dependency installation
 uses the network; the checks themselves use no provider, external connector or
 customer data. CI tooling is separately hash-locked in `requirements-ci.txt`.
 The existing runtime/test lock and SDK reference pin are preserved.
