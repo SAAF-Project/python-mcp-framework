@@ -1,5 +1,7 @@
 # Python MCP Starter
 
+## Purpose
+
 An open-source starting point for anyone to build a local MCP server with guidance from Codex or Claude Code.
 Describe your idea; your coding agent helps investigate it, asks the necessary
 questions, builds the integration, tests it, and connects it to your app.
@@ -18,6 +20,8 @@ and output). You do not need a public URL, web server, or cloud deployment.
 External services may still require an internet connection and authentication.
 
 ## Start here
+
+### Install and run
 
 1. Install Git, Python 3.11+ and uv using [Preparation](docs/preparation.md).
 2. Clone this repository into your own working folder:
@@ -44,7 +48,9 @@ External services may still require an internet connection and authentication.
    ```
 
    On Windows PowerShell, use `python` instead of `python3` for the first command.
-   An empty tool list is expected until you build your integration.
+   Success prints `Connected to <name>; tools: []`. The process exits
+   nonzero if `--expect-empty` finds a tool or the 20-second check times out.
+   The empty tool list is expected until you build your integration.
 
 5. Once your integration passes its tests, follow [Install locally](docs/installation.md).
    That guide explains naming, user versus project setup, connection checks and removal.
@@ -104,9 +110,14 @@ uses the network; the checks themselves use no provider, external connector or
 customer data. CI tooling is separately hash-locked in `requirements-ci.txt`.
 The existing runtime/test lock and SDK reference pin are preserved.
 
+## Input and output
+
 Input is MCP protocol traffic plus the optional process variable `MCP_SERVER_NAME`.
 Output is protocol initialization/tool-list responses, printed configuration, or
 an explicitly requested local bundle. No model processes data in this starter.
+
+## Limitations
+
 Do not interpret an empty tool list as authorization or safety evidence for a
 future connector. Bundle source selection rejects symlinked files/directories
 and missing/empty source; builders still require trusted source with no hardcoded
