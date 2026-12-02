@@ -11,9 +11,14 @@ its cache. Verification checks the archive entries and starts the extracted serv
 with `-I -S` to verify initialization and an empty tool list without packages
 from the project environment. On Windows the launcher adds only the bundled
 pywin32 module and DLL directories, which a portable target does not load
-automatically. CI proposes the same check in its existing Linux
-and Windows matrix. Record the exact job results before claiming those builds.
-Graphical client installation remains a separate check.
+automatically.
+
+[Push run 46917943829](https://github.com/SAAF-Project/python-mcp-framework/actions/runs/46917943829)
+on `c68c8ec` passed on Ubuntu 24.04 with Python 3.11 and 3.12 and on
+Windows Server 2025 with Python 3.12. Each job checked stdio initialization
+and an empty tool list from both source and the extracted platform package.
+Desktop MCP client installation, configured connectors and macOS packaging
+were outside this run.
 
 ## SAAF maintenance check — 2026-11-23
 
@@ -91,9 +96,9 @@ write-scope agreement, and separate confirmation for destructive execution. It
 explicitly distinguishes mocks from verified live access and requires a handoff.
 This was an instruction walkthrough, not an automated coding-agent evaluation.
 
-## Not verified here
+## Not covered by the original contributor rehearsal
 
-- Windows execution, other CPU architectures, or Python 3.11–3.13.
+- Windows execution, other CPU architectures, or Python 3.11–3.13 in that rehearsal.
 - Graphical installation in Codex, Claude Code, or Claude Desktop. Configuration
   and bundle checks do not prove an installed client accepts or runs them.
 - External API, database, scraping or OAuth behavior: no such implementation is
