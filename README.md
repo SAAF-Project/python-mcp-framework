@@ -110,6 +110,9 @@ Python 3.11/3.12 on Linux and Python 3.12 on Windows. Dependency installation
 uses the network; the checks themselves use no provider, external connector or
 customer data. CI tooling is separately hash-locked in `requirements-ci.txt`.
 The existing runtime/test lock and SDK reference pin are preserved.
+Each successful packaged check retains a JSON evidence artifact for 14 days with
+the tested commit, platform, Python version and SHA-256 digests of the verified
+archive, lockfile and source manifest. The artifact contains metadata only.
 
 ## Input and output
 

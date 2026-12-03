@@ -2,6 +2,7 @@
 
 import argparse
 import asyncio
+import hashlib
 import json
 import platform
 import shutil
@@ -111,13 +112,46 @@ def verify_bundle(output: Path, root: Path = ROOT) -> None:
         asyncio.run(check(sys.executable, args, expect_empty=True))
 
 
+def sha256(path: Path) -> str:
+    with path.open("rb") as source:
+        return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def verify_with_evidence(output: Path, evidence: Path, root: Path) -> None:
+    bundle_digest = sha256(output)
+    record = {
+        "version": 1,
+        "verification": "packaged-stdio-expect-empty",
+        "checkout_commit": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=root, text=True,
+        ).strip(),
+        "archive": output.name,
+        "archive_sha256": bundle_digest,
+        "lock_sha256": sha256(root / "uv.lock"),
+        "source_manifest_sha256": sha256(root / "packaging" / "manifest.json"),
+        "platform": sys.platform,
+        "architecture": platform.machine(),
+        "python": platform.python_version(),
+    }
+    verify_bundle(output, root)
+    if sha256(output) != bundle_digest:
+        raise RuntimeError("Archive changed during verification.")
+    with evidence.open("x", encoding="utf-8") as destination:
+        destination.write(json.dumps(record, indent=2) + "\n")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify", action="store_true", help="Test the archive via stdio")
+    parser.add_argument("--evidence", type=Path, help="Write JSON evidence for a verified archive")
     args = parser.parse_args()
+    if args.evidence and not args.verify:
+        parser.error("--evidence requires --verify")
     try:
         output = build_bundle()
-        if args.verify:
+        if args.evidence:
+            verify_with_evidence(output, args.evidence, ROOT)
+        elif args.verify:
             verify_bundle(output)
         print(output)
     except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
