@@ -1,6 +1,7 @@
 """Offline filesystem boundaries and real stdio refusal; no external tools."""
 
 import asyncio
+import hashlib
 import json
 import sys
 
@@ -93,6 +94,45 @@ def test_empty_environment_identity_is_rejected(monkeypatch, name):
     monkeypatch.setenv("MCP_SERVER_NAME", name)
     with pytest.raises(ValueError, match="must not be empty"):
         Settings.from_environment()
+
+
+@pytest.mark.parametrize("outcome", ["passed", "failed", "archive_changed"])
+def test_bundle_evidence_requires_verification_of_the_same_bytes(tmp_path, monkeypatch, outcome):
+    bundle = load_script("build_bundle")
+    archive = tmp_path / "synthetic.mcpb"
+    archive.write_bytes(b"synthetic archive")
+    lock = tmp_path / "uv.lock"
+    lock.write_bytes(b"synthetic lock")
+    manifest = tmp_path / "packaging" / "manifest.json"
+    manifest.parent.mkdir()
+    manifest.write_bytes(b"{}")
+    evidence = tmp_path / "evidence.json"
+    commit = "a" * 40
+    monkeypatch.setattr(bundle.subprocess, "check_output", lambda *args, **kwargs: commit + "\n")
+
+    def verify(output, root):
+        assert output == archive
+        assert root == tmp_path
+        assert not evidence.exists()
+        if outcome == "failed":
+            raise RuntimeError("Packaged stdio check failed.")
+        if outcome == "archive_changed":
+            output.write_bytes(b"different archive")
+
+    monkeypatch.setattr(bundle, "verify_bundle", verify)
+    if outcome == "passed":
+        bundle.verify_with_evidence(archive, evidence, tmp_path)
+        record = json.loads(evidence.read_text())
+        assert record["checkout_commit"] == commit
+        assert record["archive"] == archive.name
+        assert record["archive_sha256"] == hashlib.sha256(archive.read_bytes()).hexdigest()
+        assert record["lock_sha256"] == hashlib.sha256(lock.read_bytes()).hexdigest()
+        assert record["source_manifest_sha256"] == hashlib.sha256(manifest.read_bytes()).hexdigest()
+    else:
+        message = "stdio check failed" if outcome == "failed" else "Archive changed"
+        with pytest.raises(RuntimeError, match=message):
+            bundle.verify_with_evidence(archive, evidence, tmp_path)
+        assert not evidence.exists()
 
 
 def test_unknown_tool_is_refused_by_real_stdio_server():

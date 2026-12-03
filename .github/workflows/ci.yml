@@ -44,7 +44,14 @@ jobs:
         run: uv run --offline --locked python scripts/smoke_test.py --expect-empty
       - name: Verify the packaged stdio server
         # The separate build resolver may need to fetch hash-locked wheels.
-        run: uv run --offline --locked python scripts/build_bundle.py --verify
+        run: uv run --offline --locked python scripts/build_bundle.py --verify --evidence dist/ci-bundle-evidence.json
+      - name: Upload package verification evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: package-evidence-${{ matrix.os }}-${{ matrix.python }}
+          path: dist/ci-bundle-evidence.json
+          if-no-files-found: error
+          retention-days: 14
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
